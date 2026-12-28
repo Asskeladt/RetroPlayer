@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IBM PC MP3 PLAYER v2.0</title>
+<style>
+  :root {
+    --bg: #050c05;
+    --panel: #071207;
+    --fg: #33ff33;
+    --fg-dim: #1b8a1b;
+    --border: #28c728;
+    --glow: rgba(51, 255, 51, 0.22);
+    --hl-bg: #33ff33;
+    --hl-fg: #050c05;
+  }
+  body.theme-white {
+    --bg: #080808;
+    --panel: #101010;
+    --fg: #f4f4f4;
+    --fg-dim: #7c7c7c;
+    --border: #cfcfcf;
+    --glow: rgba(255, 255, 255, 0.18);
+    --hl-bg: #f4f4f4;
+    --hl-fg: #080808;
+  }
+  body.theme-vice {
+    --bg: #0b0518;
+    --panel: #130928;
+    --fg: #00f0ff;
+    --fg-dim: #ff4fd8;
+    --border: #ff4fd8;
+    --glow: rgba(255, 79, 216, 0.28);
+    --hl-bg: #ff4fd8;
+    --hl-fg: #0b0518;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Consolas', 'Courier New', monospace;
+    overflow: hidden;
+    perspective: 1100px;
+  }
+
+  /* Fine IBM CRT scanlines */
+  body.scanlines::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0.24) 2px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .app {
+    width: 100%; height: 100%;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.12s ease-out;
+    transform-style: preserve-3d;
+  }
+
+  .box {
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    box-shadow: 0 0 8px var(--glow) inset;
+  }
+
+  /* Title Bar */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    cursor: move;
+  }
+  .titlebar-left {
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: 0.8px;
+    text-shadow: 0 0 6px var(--glow);
+  }
+  .titlebar-right { display: flex; gap: 5px; }
+
+  /* Buttons with smooth press & hover animation */
+  .btn {
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.08s ease, box-shadow 0.14s ease;
+  }
+  .btn:hover {
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+    box-shadow: 0 0 8px var(--glow);
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+  }
+
+  /* Top Compact F-Bar */
+  .navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  .nav-fbar {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+  }
+  .nav-fbar .btn {
+    flex: 1;
+    text-align: center;
+    padding: 4px 4px;
+    white-space: nowrap;
+  }
+
+  /* Animated Tab Pages */
+  .pages-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .page {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 6px;
+    animation: pageIn 0.18s ease-out;
+  }
+  .page.active { display: flex; }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* F1 Subbar */
+  .f1-subbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .fieldset-box {
+    position: relative;
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    padding: 9px 10px 7px 10px;
+    box-shadow: 0 0 8px var(--glow) inset;
+  }
+  .fieldset-legend {
+    position: absolute;
+    top: -8px;
+    left: 10px;
+    background: var(--bg);
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .pill-switch {
+    width: 30px; height: 14px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    position: relative;
+    transition: background 0.18s ease;
+  }
+  .pill-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--fg);
+    transition: transform 0.18s ease;
+  }
+  .pill-switch.on { background: rgba(51,255,51,0.25); }
+  .pill-switch.on::after { transform: translateX(16px); }
+
+  /* F1 Main 3-column grid (Stage 1 exact layout) */
+  .f1-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 245px 1fr 1.15fr;
+    gap: 6px;
+  }
+
+  /* Left: Vinyl */
+  .col-vinyl {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+  }
+  .vinyl-top-btns {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+  }
+  .vinyl-top-btns .btn { flex: 1; font-size: 10.5px; padding: 3px 4px; }
+
+  .vinyl-wrap {
+    width: 184px; height: 184px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .vinyl-disc {
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    border: 2px solid var(--fg);
+    background: radial-gradient(circle, #000 16%, #0c140c 28%, #040804 42%, #0e1a0e 58%, #040804 74%, #0c160c 92%);
+    position: relative;
+    box-shadow: 0 0 14px var(--glow);
+    overflow: hidden;
+  }
+  .vinyl-grooves {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0px,
+      transparent 2px,
+      rgba(51, 255, 51, 0.12) 3px,
+      transparent 4px
+    );
+  }
+  /* Diagonal glares on both sides so rotation is clearly visible */
+  .vinyl-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 35deg,
+      transparent 0deg,
+      rgba(255, 255, 255, 0.06) 10deg,
+      rgba(255, 255, 255, 0.24) 24deg,
+      rgba(255, 255, 255, 0.06) 38deg,
+      transparent 52deg,
+      transparent 180deg,
+      rgba(255, 255, 255, 0.06) 190deg,
+      rgba(255, 255, 255, 0.24) 204deg,
+      rgba(255, 255, 255, 0.06) 218deg,
+      transparent 232deg,
+      transparent 360deg
+    );
+  }
+  .vinyl-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--fg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .vinyl-spindle {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--fg);
+  }
+  @keyframes spinVinyl {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  .vinyl-disc.spinning { animation: spinVinyl 2.2s linear infinite; }
+
+  .vinyl-footer {
+    text-align: center;
+    font-size: 10.5px;
+    line-height: 1.5;
+    width: 100%;
+  }
+
+  /* Center: Runner Screen + Cat */
+  .col-runner {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 10px 8px 10px;
+    gap: 8px;
+  }
+  .cat-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  #catArt {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    text-shadow: 0 0 8px var(--glow);
+    white-space: pre;
+  }
+  .eq-bars {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 28px;
+  }
+  .eq-bar {
+    width: 6px;
+    height: 3px;
+    background: var(--fg);
+    transition: height 0.1s linear;
+  }
+  .runner-meta {
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .runner-meta .line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .progress-track {
+    width: 100%;
+    height: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.35);
+    margin: 5px 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--fg);
+    transition: width 0.15s linear;
+  }
+
+  /* Right: Playlist Manager + Inline Carousel in Top Border */
+  .col-playlist {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 10px 8px 10px;
+    gap: 6px;
+    min-height: 0;
+  }
+  .playlist-carousel {
+    position: absolute;
+    top: -10px;
+    left: 162px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg);
+    padding: 0 4px;
+    height: 20px;
+    overflow: hidden;
+  }
+  .pl-pill {
+    font-size: 10px;
+    color: var(--fg-dim);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    padding: 0 4px;
+  }
+  .pl-pill:hover { color: var(--fg); }
+  .pl-pill.center {
+    font-size: 11.5px;
+    font-weight: bold;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 0 7px;
+    background: var(--panel);
+    box-shadow: 0 0 6px var(--glow);
+  }
+  .pl-carousel-anim { animation: plSlide 0.18s ease-out; }
+  @keyframes plSlide {
+    from { opacity: 0.4; transform: translateX(6px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .search-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 4px;
+  }
+  .search-inline input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11.5px;
+    outline: none;
+  }
+  .search-inline input::placeholder { color: var(--fg-dim); }
+
+  .playlist-list {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 2px;
+  }
+  .playlist-list::-webkit-scrollbar { width: 5px; }
+  .playlist-list::-webkit-scrollbar-track { background: var(--bg); }
+  .playlist-list::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .track-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: background 0.12s ease, transform 0.08s ease;
+  }
+  .track-row:hover { background: rgba(51, 255, 51, 0.12); }
+  .track-row.playing {
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+    font-weight: bold;
+  }
+  .track-title {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fav-star {
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  .fav-star:hover, .fav-star.on { opacity: 1; transform: scale(1.15); }
+
+  .controls-box {
+    border: 1px solid var(--border);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ctrl-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .vol-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 34px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 1px solid var(--border);
+    background: repeating-linear-gradient(
+      to right,
+      var(--fg-dim) 0px, var(--fg-dim) 4px,
+      transparent 4px, transparent 6px
+    );
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 14px;
+    background: var(--fg);
+    margin-top: -5px;
+  }
+
+  /* F3: SOUNDPAD */
+  .sp-top {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 10px 8px 10px;
+  }
+  .sp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+  }
+  .sp-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 6px;
+  }
+  .cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+  }
+  .cat-item {
+    padding: 5px 8px;
+    cursor: pointer;
+    font-size: 11.5px;
+    transition: background 0.12s ease;
+  }
+  .cat-item:hover { background: rgba(51,255,51,0.12); }
+  .cat-item.active { background: var(--hl-bg); color: var(--hl-fg); font-weight: bold; }
+
+  .sp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .sp-table th {
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 6px;
+    color: var(--fg-dim);
+  }
+  .sp-table td {
+    padding: 5px 6px;
+    border-bottom: 1px dashed rgba(51,255,51,0.15);
+    cursor: pointer;
+  }
+  .sp-table tr:hover td { background: rgba(51,255,51,0.12); }
+
+  /* F5: VOICE MOD */
+  .vm-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 6px;
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    height: 100%;
+  }
+  .preset-card {
+    border: 1px solid var(--border);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .preset-card:hover { background: rgba(51,255,51,0.14); transform: translateY(-1px); }
+  .preset-card.active {
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+    font-weight: bold;
+  }
+  .preset-card pre { margin: 0; font-size: 10.5px; line-height: 1.15; }
+
+  .radial-slots-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .radial-slot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    border: 1px dashed rgba(51,255,51,0.25);
+    padding: 3px 5px;
+  }
+
+  /* F9: SETTINGS */
+  .set-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 6px;
+  }
+  .set-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .set-group-title {
+    color: var(--fg-dim);
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 2px;
+    margin-top: 4px;
+  }
+  select, .text-inp {
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: 11.5px;
+    outline: none;
+  }
+
+  /* Bottom Mini-Bar (ONLY visible on F3, F5, F9) */
+  .mini-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    animation: slideUp 0.18s ease-out;
+  }
+  .mini-bar.show { display: flex; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* F7: SEARCH Slide-Down Overlay */
+  .search-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 56px;
+    z-index: 5000;
+    animation: fadeIn 0.15s ease-out;
+  }
+  .search-backdrop.open { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .search-modal {
+    width: 620px;
+    max-width: 90vw;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    animation: dropIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-20px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .search-results {
+    overflow-y: auto;
+    max-height: 46vh;
+    border: 1px solid var(--border);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 44px;
+    right: 14px;
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: bold;
+    display: none;
+    z-index: 8000;
+    animation: pageIn 0.14s ease-out;
+  }
+</style>
+</head>
+<body class="scanlines">
+<div class="app" id="app">
+  <!-- Titlebar -->
+  <div class="box titlebar" id="titlebar">
+    <div class="titlebar-left">IBM PC MP3 PLAYER v2.0 • MONOCHROME AUDIO SYSTEM</div>
+    <div class="titlebar-right">
+      <button class="btn" onclick="cycleTheme()">[ THEME ]</button>
+      <button class="btn" onclick="post('minimize')">[ _ ]</button>
+      <button class="btn" onclick="post('maximize')">[ □ ]</button>
+      <button class="btn" onclick="post('close')">[ X ]</button>
+    </div>
+  </div>
+
+  <!-- Compact F-Bar -->
+  <div class="box navbar">
+    <div class="nav-fbar">
+      <button class="btn active" id="tab-player" onclick="switchTab('player')">[ F1: PLAYER ]</button>
+      <button class="btn" onclick="post('addFolder')">[ + ADD FOLDER ]</button>
+      <button class="btn" id="tab-soundpad" onclick="switchTab('soundpad')">[ F3: SOUNDPAD ]</button>
+      <button class="btn" id="tab-voicemod" onclick="switchTab('voicemod')">[ F5: VOICE MOD ]</button>
+      <button class="btn" id="tab-search" onclick="openSearchModal()">[ F7: SEARCH ]</button>
+      <button class="btn" id="tab-settings" onclick="switchTab('settings')">[ F9: SETTINGS ]</button>
+    </div>
+  </div>
+
+  <div class="pages-wrap">
+    <!-- ==================== F1: PLAYER ==================== -->
+    <div class="page active" id="page-player">
+      <div class="f1-subbar">
+        <div class="fieldset-box">
+          <div class="fieldset-legend">[ RADIO FILTER ]</div>
+          <div class="toggle-row" onclick="toggleRadioFilter()">
+            <div class="pill-switch" id="radioSwitch"></div>
+            <span id="radioLabel">RADIO FILTER: OFF</span>
+          </div>
+        </div>
+        <div class="fieldset-box">
+          <div class="fieldset-legend">[ SOUND PATH MODE ]</div>
+          <div class="toggle-row" onclick="post('toggleMic')">
+            <div class="pill-switch" id="micSwitch"></div>
+            <span id="micLabel">MIC PASS-THROUGH: OFF (STAGE 2)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="f1-main">
+        <!-- Vinyl Column -->
+        <div class="box col-vinyl">
+          <div class="vinyl-top-btns">
+            <button class="btn active" id="pixelFxBtn" onclick="togglePixelFx()">[ PIXEL FX: ON ]</button>
+            <button class="btn active" id="tiltBtn" onclick="toggle3DTilt()">[ 3D TILT: ON ]</button>
+          </div>
+          <div class="vinyl-wrap">
+            <div class="vinyl-disc" id="vinylDisc">
+              <div class="vinyl-grooves"></div>
+              <div class="vinyl-glare"></div>
+              <div class="vinyl-center"><div class="vinyl-spindle"></div></div>
+            </div>
+          </div>
+          <div class="vinyl-footer">
+            <div>READY • DROP MP3/FLAC HERE</div>
+            <div id="rpmBadge">[ ◄ STOPPED • 0 RPM ]</div>
+          </div>
+        </div>
+
+        <!-- Runner Screen Column -->
+        <div class="fieldset-box col-runner">
+          <div class="fieldset-legend">[ RUNNER SCREEN ]</div>
+          <div class="cat-stage">
+            <pre id="catArt">   /\_/\  
+  ( o.o ) 
+   &gt; ^ &lt;  
+  (  _  ) </pre>
+            <div class="eq-bars" id="eqBars"></div>
+          </div>
+          <div class="runner-meta">
+            <div class="line">TITLE : <span id="metaTitle">---</span></div>
+            <div class="line">ARTIST: <span id="metaArtist">---</span></div>
+            <div class="line">TIME  : <span id="metaTime">00:00 / 00:00</span></div>
+            <div class="progress-track" id="progressTrack" onclick="seekClick(event)">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div id="statusBadge">STATUS: PAUSED [||]</div>
+          </div>
+        </div>
+
+        <!-- Playlist Manager Column -->
+        <div class="fieldset-box col-playlist">
+          <div class="fieldset-legend">[ PLAYLIST MANAGER ]</div>
+          <!-- Inline Playlist Carousel (wheel + click) -->
+          <div class="playlist-carousel" id="playlistCarousel" title="Крути колёсико мыши для смены плейлиста"></div>
+
+          <div class="search-inline">
+            <span style="color:var(--fg-dim);font-size:11px;">SEARCH:</span>
+            <input type="text" id="inlineSearch" placeholder="type track or artist..." oninput="renderPlaylist()" />
+            <span id="trackCount" style="font-size:11px;color:var(--fg-dim);">0</span>
+          </div>
+
+          <div class="playlist-list" id="playlistEl">
+            <div style="padding:10px;color:var(--fg-dim);font-size:11.5px;">Нажми [ + ADD FOLDER ], чтобы выбрать папку с музыкой.</div>
+          </div>
+
+          <div class="controls-box">
+            <div class="ctrl-btns">
+              <button class="btn" onclick="post('prev')">[ PREV ◄ ]</button>
+              <button class="btn" id="playPauseBtn" onclick="post('togglePause')">[ PLAY ► ]</button>
+              <button class="btn" onclick="post('stop')">[ STOP ■ ]</button>
+              <button class="btn" onclick="post('next')">[ NEXT ► ]</button>
+            </div>
+            <div class="vol-row">
+              <span>LOCAL</span>
+              <input type="range" id="volLocal" min="0" max="100" value="75" oninput="setVol('local', this.value)" />
+              <span id="lblLocal">75%</span>
+            </div>
+            <div class="vol-row">
+              <span>MIC</span>
+              <input type="range" id="volMic" min="0" max="100" value="80" oninput="setVol('mic', this.value)" />
+              <span id="lblMic">80%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== F3: SOUNDPAD ==================== -->
+    <div class="page" id="page-soundpad">
+      <div class="fieldset-box sp-top">
+        <div class="fieldset-legend">[ SOUNDPAD CONTROLS ]</div>
+        <div class="sp-row">
+          <button class="btn" onclick="post('addSoundFile', { folder: activeSpFolder })">[ + ADD SOUND ]</button>
+          <button class="btn" onclick="post('stopAllSfx')">[ ■ STOP SFX ]</button>
+          <button class="btn" id="spPlayMicBtn" onclick="toggleSpOpt('playToMic')">[●] PLAY TO MIC: ON</button>
+          <button class="btn" id="spHearSelfBtn" onclick="toggleSpOpt('hearSelf')">[●] HEAR SELF: ON</button>
+          <button class="btn" id="spOverlapBtn" onclick="toggleSpOpt('overlap')">[ ] OVERLAP: OFF</button>
+        </div>
+      </div>
+      <div class="sp-body">
+        <div class="fieldset-box" style="display:flex;flex-direction:column;justify-content:space-between;padding:12px 8px 8px 8px;">
+          <div class="fieldset-legend">[ FOLDERS ]</div>
+          <div class="cat-list" id="spFoldersList"></div>
+          <button class="btn" onclick="createSpFolder()">[ + NEW FOLDER ]</button>
+        </div>
+        <div class="fieldset-box" style="padding:12px 8px 8px 8px;overflow-y:auto;">
+          <div class="fieldset-legend">[ SOUND FILES ]</div>
+          <table class="sp-table">
+            <thead>
+              <tr><th>FILENAME</th><th>HOTKEY (КЛИК = НАЗНАЧИТЬ)</th><th>DURATION</th></tr>
+            </thead>
+            <tbody id="spFilesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== F5: VOICE MOD ==================== -->
+    <div class="page" id="page-voicemod">
+      <div class="fieldset-box" style="padding:12px 10px 8px 10px;">
+        <div class="fieldset-legend">[ VOICE MODULATION OVERVIEW ]</div>
+        <div class="sp-row">
+          <button class="btn" id="vmToggleBtn" onclick="toggleVoiceEnabled()">VOICE EFFECT: [ DISABLED ]</button>
+          <button class="btn" onclick="post('toggleMic')">[ TOGGLE MIC PASS-THROUGH ]</button>
+          <span>EFFECT MIX:</span>
+          <input type="range" id="vmMixSlider" min="0" max="100" value="70" style="width:140px;" oninput="updateVoiceMix(this.value)" />
+          <span id="vmMixLbl">70%</span>
+        </div>
+      </div>
+      <div class="vm-body">
+        <div class="fieldset-box" style="padding:12px 8px 8px 8px;">
+          <div class="fieldset-legend">[ VOICE PRESETS (9 EFFECTS GRID) ]</div>
+          <div class="preset-grid" id="voicePresetGrid"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-height:0;">
+          <div class="fieldset-box" style="flex:1;padding:12px 8px 8px 8px;overflow-y:auto;">
+            <div class="fieldset-legend">[ RADIAL MENU SETTINGS :: HOLD LEFT ALT ]</div>
+            <div style="font-size:11px;color:var(--fg-dim);margin-bottom:6px;">
+              Удерживай <b>LEFT ALT</b> поверх любых окон и игр, чтобы открыть радиальное колесо:
+            </div>
+            <div class="radial-slots-grid" id="radialSlotsGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== F9: SETTINGS ==================== -->
+    <div class="page" id="page-settings">
+      <div class="fieldset-box" style="padding:12px 10px 8px 10px;">
+        <div class="fieldset-legend">[ SETTINGS MANAGER ]</div>
+        <div class="sp-row">
+          <button class="btn active" onclick="saveSettings()">[ F10: SAVE &amp; APPLY ]</button>
+          <button class="btn" onclick="switchTab('player')">[ ESC: BACK ]</button>
+          <span style="color:var(--fg-dim);">STATUS: CONFIGURATION MODE</span>
+        </div>
+      </div>
+      <div class="set-body">
+        <div class="fieldset-box" style="padding:12px 8px 8px 8px;">
+          <div class="fieldset-legend">[ CATEGORIES ]</div>
+          <div class="cat-list" id="setCatList">
+            <div class="cat-item active" onclick="switchSetCat('audio', this)">► AUDIO &amp; VB-CABLE</div>
+            <div class="cat-item" onclick="switchSetCat('appearance', this)">APPEARANCE &amp; THEME</div>
+            <div class="cat-item" onclick="switchSetCat('hotkeys', this)">HOTKEYS &amp; INFO</div>
+          </div>
+        </div>
+        <div class="fieldset-box" style="padding:12px 12px 8px 12px;overflow-y:auto;">
+          <div class="fieldset-legend" id="setPanelTitle">[ SETTINGS: AUDIO &amp; VB-CABLE ]</div>
+          <div class="set-form" id="set-audio">
+            <div class="set-group-title">OUTPUT DEVICES</div>
+            <div>LOCAL OUTPUT (НАУШНИКИ / КОЛОНКИ):</div>
+            <select id="selLocalOut"></select>
+            <div>MIC / VIRTUAL CABLE OUTPUT (VB-CABLE INPUT):</div>
+            <select id="selMicOut"></select>
+            <div class="set-group-title">MICROPHONE &amp; VOICE MOD</div>
+            <div>INPUT MICROPHONE:</div>
+            <select id="selMicIn"></select>
+            <div class="sp-row">
+              <label><input type="checkbox" id="chkNoise" checked /> NOISE REDUCTION</label>
+              <label><input type="checkbox" id="chkHearMyself" /> HEAR MYSELF (MONITOR)</label>
+            </div>
+            <div class="sp-row">
+              <span>MIC GAIN (dB):</span>
+              <input type="range" id="rngGain" min="-12" max="18" value="0" style="width:140px;" oninput="document.getElementById('lblGain').textContent=this.value+' dB'" />
+              <span id="lblGain">0 dB</span>
+            </div>
+          </div>
+          <div class="set-form" id="set-appearance" style="display:none;">
+            <div class="set-group-title">COLOR THEME</div>
+            <div class="sp-row">
+              <button class="btn" onclick="applyTheme('green')">CRT GREEN (IBM)</button>
+              <button class="btn" onclick="applyTheme('white')">MONO WHITE (B&amp;W)</button>
+              <button class="btn" onclick="applyTheme('vice')">VICE CITY (NEON)</button>
+            </div>
+            <div class="set-group-title">VISUAL FX</div>
+            <div class="sp-row">
+              <button class="btn" onclick="togglePixelFx()">[ TOGGLE CRT SCANLINES ]</button>
+              <button class="btn" onclick="toggle3DTilt()">[ TOGGLE 3D TILT ]</button>
+            </div>
+          </div>
+          <div class="set-form" id="set-hotkeys" style="display:none;">
+            <div class="set-group-title">SYSTEM HOTKEYS</div>
+            <div>• F1 / F3 / F5 / F9 — переключение вкладок</div>
+            <div>• F7 — выезжающий быстрый поиск (Esc — закрыть)</div>
+            <div>• LEFT ALT (удерживать) — радиальное меню поверх всех окон и игр</div>
+            <div>• SPACE — Play / Pause</div>
+            <div>• Колёсико мыши на названии плейлиста — плавное перелистывание</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Mini-Bar (ONLY on F3, F5, F9) -->
+  <div class="box mini-bar" id="miniBar">
+    <div id="miniTrackText">[◄◄ RUNNING TRACK: --- (00:00 / 00:00) ◄◄]</div>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <button class="btn" onclick="post('prev')">[ ◄◄ ]</button>
+      <button class="btn" onclick="post('togglePause')">[ || / ► ]</button>
+      <button class="btn" onclick="post('next')">[ ►► ]</button>
+      <span id="miniRpm">[ 0 RPM ]</span>
+    </div>
+  </div>
+</div>
+
+<!-- F7: SEARCH Slide-Down Overlay -->
+<div class="search-backdrop" id="searchBackdrop" onclick="if(event.target===this) closeSearchModal()">
+  <div class="box search-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:bold;">
+      <span>[ F7: QUICK SEARCH :: TRACKS &amp; SOUNDS ]</span>
+      <button class="btn" onclick="closeSearchModal()">[ ESC ]</button>
+    </div>
+    <input type="text" class="text-inp" id="modalSearchInput" placeholder="Введи название трека или артиста..." oninput="renderModalSearch()" />
+    <div class="search-results" id="modalSearchResults"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const hasHost = !!(window.chrome && window.chrome.webview);
+  function post(action, extra = {}) {
+    if (hasHost) window.chrome.webview.postMessage(JSON.stringify({ action, ...extra }));
+  }
+
+  // Drag & Maximize
+  const titlebar = document.getElementById('titlebar');
+  titlebar.addEventListener('mousedown', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    if (e.button === 0) post('drag');
+  });
+  titlebar.addEventListener('dblclick', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    post('maximize');
+  });
+
+  // 3D Tilt
+  let tiltOn = true;
+  const appEl = document.getElementById('app');
+  document.addEventListener('mousemove', (e) => {
+    if (!tiltOn) return;
+    const rx = (e.clientY / window.innerHeight - 0.5) * -4;
+    const ry = (e.clientX / window.innerWidth - 0.5) * 4;
+    appEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  function toggle3DTilt() {
+    tiltOn = !tiltOn;
+    document.getElementById('tiltBtn').textContent = `[ 3D TILT: ${tiltOn ? 'ON' : 'OFF'} ]`;
+    document.getElementById('tiltBtn').classList.toggle('active', tiltOn);
+    if (!tiltOn) appEl.style.transform = 'none';
+  }
+
+  // Pixel FX (Scanlines)
+  let pixelFxOn = true;
+  function togglePixelFx() {
+    pixelFxOn = !pixelFxOn;
+    document.body.classList.toggle('scanlines', pixelFxOn);
+    document.getElementById('pixelFxBtn').textContent = `[ PIXEL FX: ${pixelFxOn ? 'ON' : 'OFF'} ]`;
+    document.getElementById('pixelFxBtn').classList.toggle('active', pixelFxOn);
+  }
+
+  // Themes (CRT Green, Mono White, Vice City)
+  const themes = ['green', 'white', 'vice'];
+  let currentTheme = 'green';
+  function applyTheme(t, notify = true) {
+    currentTheme = themes.includes(t) ? t : 'green';
+    document.body.classList.remove('theme-white', 'theme-vice');
+    if (currentTheme === 'white') document.body.classList.add('theme-white');
+    if (currentTheme === 'vice') document.body.classList.add('theme-vice');
+    if (notify) post('setTheme', { theme: currentTheme });
+  }
+  function cycleTheme() {
+    applyTheme(themes[(themes.indexOf(currentTheme) + 1) % themes.length], true);
+  }
+
+  // Tabs + Mini-bar visibility (hidden on F1, shown on F3/F5/F9)
+  let activeTab = 'player';
+  function switchTab(name) {
+    activeTab = name;
+    ['player', 'soundpad', 'voicemod', 'settings'].forEach(t => {
+      document.getElementById('page-' + t).classList.toggle('active', t === name);
+      document.getElementById('tab-' + t).classList.toggle('active', t === name);
+    });
+    document.getElementById('miniBar').classList.toggle('show', name !== 'player');
+  }
+
+  // F7 Search Modal
+  function openSearchModal() {
+    const bd = document.getElementById('searchBackdrop');
+    bd.classList.add('open');
+    const inp = document.getElementById('modalSearchInput');
+    inp.value = '';
+    renderModalSearch();
+    setTimeout(() => inp.focus(), 30);
+  }
+  function closeSearchModal() {
+    document.getElementById('searchBackdrop').classList.remove('open');
+  }
+  function renderModalSearch() {
+    const q = document.getElementById('modalSearchInput').value.trim().toLowerCase();
+    const box = document.getElementById('modalSearchResults');
+    const list = q ? allTracks.filter(t => t.Title.toLowerCase().includes(q) || t.Artist.toLowerCase().includes(q)) : allTracks.slice(0, 40);
+    if (list.length === 0) {
+      box.innerHTML = '<div style="padding:10px;color:var(--fg-dim);">Ничего не найдено</div>';
+      return;
+    }
+    box.innerHTML = list.map(t =>
+      `<div class="track-row" onclick="post('playIndex',{index:${t.Index}});closeSearchModal();">
+        <span class="track-title">${String(t.Index+1).padStart(2,'0')}. ${esc(t.Title)} — ${esc(t.Artist)}</span>
+        <span>[${t.Duration}]</span>
+      </div>`
+    ).join('');
+  }
+
+  // Global keys inside WebView
+  let bindingSoundId = null;
+  window.addEventListener('keydown', (e) => {
+    if (bindingSoundId) {
+      e.preventDefault();
+      const label = e.code.replace('Numpad', 'NUM ').replace('Key', '').replace('Digit', '').toUpperCase();
+      post('bindSoundHotkey', { id: bindingSoundId, hotkey: label, vkCode: e.keyCode });
+      bindingSoundId = null;
+      showToast(`HOTKEY BOUND: [${label}]`);
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (document.getElementById('searchBackdrop').classList.contains('open')) {
+        closeSearchModal();
+      } else if (activeTab !== 'player') {
+        switchTab('player');
+      }
+      return;
+    }
+    if (e.key === 'F1') { e.preventDefault(); switchTab('player'); }
+    if (e.key === 'F3') { e.preventDefault(); switchTab('soundpad'); }
+    if (e.key === 'F5') { e.preventDefault(); switchTab('voicemod'); }
+    if (e.key === 'F7') { e.preventDefault(); openSearchModal(); }
+    if (e.key === 'F9') { e.preventDefault(); switchTab('settings'); }
+    if (e.key === 'F10' && activeTab === 'settings') { e.preventDefault(); saveSettings(); }
+    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      post('togglePause');
+    }
+  });
+
+  // Radio Filter
+  let radioOn = false;
+  function toggleRadioFilter() {
+    radioOn = !radioOn;
+    document.getElementById('radioSwitch').classList.toggle('on', radioOn);
+    document.getElementById('radioLabel').textContent = `RADIO FILTER: ${radioOn ? 'ON' : 'OFF'}`;
+    post('setRadioFilter', { enabled: radioOn });
+  }
+
+  // Stage 2 Cat & Equalizer
+  const eqBarsEl = document.getElementById('eqBars');
+  const eqBars = [];
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('div');
+    b.className = 'eq-bar';
+    eqBarsEl.appendChild(b);
+    eqBars.push(b);
+  }
+  const catFrames = [
+`   /\\_/\\   ♪
+  ( ^.^ ) 
+   > ~ <  
+  (  _  ) `,
+`   /\\_/\\    ♫
+  ( o.o ) 
+   > ^ <  
+  (  _  ) `,
+`   /\\_/\\  ♪
+  ( -.- ) 
+   > w <  
+  (  _  ) `,
+`   /\\_/\\   ♫
+  ( o.o ) 
+   > ^ <  
+  (  _  ) `
+  ];
+  let catIdx = 0, isPlaying = false;
+  setInterval(() => {
+    if (isPlaying) {
+      catIdx = (catIdx + 1) % catFrames.length;
+      document.getElementById('catArt').textContent = catFrames[catIdx];
+      eqBars.forEach(b => b.style.height = (5 + Math.floor(Math.random() * 23)) + 'px');
+    } else {
+      eqBars.forEach(b => b.style.height = '3px');
+    }
+  }, 210);
+
+  // Playlist & Inline Carousel (Mouse Wheel + Click)
+  let allTracks = [];
+  let favorites = [];
+  let playlistNames = ['MUSIC', 'ALL', 'FAVORITES'];
+  let activePlIdx = 1; // ALL
+  let currentTrackIdx = -1;
+  let trackDuration = 0;
+
+  function rebuildPlaylistNames() {
+    const folders = [...new Set(allTracks.map(t => t.FolderName))];
+    playlistNames = ['ALL', 'FAVORITES', ...folders];
+    if (playlistNames.length < 3) playlistNames.push('MUSIC');
+    if (activePlIdx >= playlistNames.length) activePlIdx = 0;
+    renderCarousel();
+  }
+
+  function stepCarousel(dir) {
+    activePlIdx = (activePlIdx + dir + playlistNames.length) % playlistNames.length;
+    renderCarousel(true);
+    renderPlaylist();
+  }
+
+  function renderCarousel(animate = false) {
+    const n = playlistNames.length;
+    const leftIdx = (activePlIdx - 1 + n) % n;
+    const rightIdx = (activePlIdx + 1) % n;
+    const el = document.getElementById('playlistCarousel');
+    el.innerHTML = `
+      <span class="pl-pill" onclick="stepCarousel(-1)">[◄ ${esc(playlistNames[leftIdx])}]</span>
+      <span class="pl-pill center ${animate ? 'pl-carousel-anim' : ''}">[ ${esc(playlistNames[activePlIdx])} ]</span>
+      <span class="pl-pill" onclick="stepCarousel(1)">[${esc(playlistNames[rightIdx])} ►]</span>
+    `;
+  }
+  document.getElementById('playlistCarousel').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    stepCarousel(e.deltaY > 0 ? 1 : -1);
+  });
+
+  function renderPlaylist() {
+    const pl = playlistNames[activePlIdx];
+    const q = document.getElementById('inlineSearch').value.trim().toLowerCase();
+    let list = allTracks;
+    if (pl === 'FAVORITES') list = list.filter(t => favorites.includes(t.Path));
+    else if (pl !== 'ALL' && pl !== 'MUSIC') list = list.filter(t => t.FolderName === pl);
+
+    if (q) list = list.filter(t => t.Title.toLowerCase().includes(q) || t.Artist.toLowerCase().includes(q));
+    document.getElementById('trackCount').textContent = list.length;
+
+    const el = document.getElementById('playlistEl');
+    if (list.length === 0) {
+      el.innerHTML = '<div style="padding:10px;color:var(--fg-dim);font-size:11.5px;">Пусто. Нажми [ + ADD FOLDER ] или переключи плейлист колёсиком.</div>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    list.forEach((t, i) => {
+      const row = document.createElement('div');
+      row.className = 'track-row' + (t.Index === currentTrackIdx ? ' playing' : '');
+      const isFav = favorites.includes(t.Path);
+      row.innerHTML = `
+        <span class="fav-star ${isFav ? 'on' : ''}" title="В избранное">★</span>
+        <span class="track-title">${String(i + 1).padStart(2, '0')}. ${esc(t.Title)}</span>
+        <span>[${t.Duration}]</span>
+      `;
+      row.querySelector('.fav-star').onclick = (ev) => {
+        ev.stopPropagation();
+        post('toggleFavorite', { path: t.Path });
+      };
+      row.onclick = () => post('playIndex', { index: t.Index });
+      frag.appendChild(row);
+    });
+    el.innerHTML = '';
+    el.appendChild(frag);
+  }
+
+  function seekClick(e) {
+    if (trackDuration <= 0) return;
+    const rect = document.getElementById('progressTrack').getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    post('seek', { seconds: pct * trackDuration });
+  }
+
+  function setVol(target, val) {
+    document.getElementById(target === 'local' ? 'lblLocal' : 'lblMic').textContent = val + '%';
+    post('setVolume', { target, value: parseInt(val, 10) });
+  }
+
+  // Soundpad
+  let spItems = [];
+  let spFolders = ['ALL SOUNDS', 'MEMES', 'SFX_RETRO', 'VOICE_LINES'];
+  let activeSpFolder = 'ALL SOUNDS';
+  let spOpts = { playToMic: true, hearSelf: true, overlap: false };
+
+  function renderSoundpad() {
+    document.getElementById('spPlayMicBtn').textContent = `[${spOpts.playToMic ? '●' : ' '}] PLAY TO MIC: ${spOpts.playToMic ? 'ON' : 'OFF'}`;
+    document.getElementById('spHearSelfBtn').textContent = `[${spOpts.hearSelf ? '●' : ' '}] HEAR SELF: ${spOpts.hearSelf ? 'ON' : 'OFF'}`;
+    document.getElementById('spOverlapBtn').textContent = `[${spOpts.overlap ? '●' : ' '}] OVERLAP: ${spOpts.overlap ? 'ON' : 'OFF'}`;
+
+    const fl = document.getElementById('spFoldersList');
+    fl.innerHTML = spFolders.map(f =>
+      `<div class="cat-item ${f === activeSpFolder ? 'active' : ''}" onclick="activeSpFolder='${esc(f)}';renderSoundpad();">${f === activeSpFolder ? '► ' : ''}${esc(f)}</div>`
+    ).join('');
+
+    const list = activeSpFolder === 'ALL SOUNDS' ? spItems : spItems.filter(x => x.Folder === activeSpFolder);
+    const tbody = document.getElementById('spFilesBody');
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="color:var(--fg-dim);">Нет звуков. Нажми [ + ADD SOUND ].</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map((s, i) => `
+      <tr onclick="post('playSoundId',{id:'${s.Id}'})">
+        <td>${String(i+1).padStart(2,'0')}. ${esc(s.Name)}</td>
+        <td onclick="event.stopPropagation();startBind('${s.Id}')">[ ${s.Hotkey || 'НАЗНАЧИТЬ'} ]</td>
+        <td>[${s.Duration}]</td>
+      </tr>
+    `).join('');
+  }
+  function startBind(id) {
+    bindingSoundId = id;
+    showToast('НАЖМИ ЛЮБУЮ КЛАВИШУ ДЛЯ ПРИВЯЗКИ...');
+  }
+  function toggleSpOpt(k) {
+    spOpts[k] = !spOpts[k];
+    post('setSoundpadOptions', spOpts);
+    renderSoundpad();
+  }
+  function createSpFolder() {
+    const name = prompt('Название новой папки Soundpad:');
+    if (name) post('addSoundFolder', { name });
+  }
+
+  // Voice Mod 9 Presets
+  const voicePresets = [
+    { key: 'radio', name: '[1] RADIO', art: ' | / | \n |===| \n |:: | ' },
+    { key: 'robot', name: '[2] ROBOT', art: ' [--o--]\n | o o |\n |_____|' },
+    { key: 'chipmunk', name: '[3] CHIPMUNK', art: ' /\\_/\\ \n (^.^)\n  " "  ' },
+    { key: 'monster', name: '[4] MONSTER', art: ' /\\ /\\ \n ( o_o)\n \\___/ ' },
+    { key: 'helium', name: '[5] HELIUM', art: '  ___  \n ( O ) \n   |   ' },
+    { key: 'telephone', name: '[6] PHONE', art: ' (____)\n  |::| \n (____)' },
+    { key: 'echo', name: '[7] ECHO', art: '   /\\  \n  /  \\ \n ((()))' },
+    { key: 'cyborg', name: '[8] CYBORG', art: ' [====]\n | o #|\n \\====/' },
+    { key: 'alien', name: '[9] ALIEN', art: ' / 0 0\\\n |  v |\n  \\__/ ' }
+  ];
+  let vmState = { preset: 'robot', enabled: false, mix: 70 };
+  let radialSlots = [];
+
+  function renderVoiceMod() {
+    const tb = document.getElementById('vmToggleBtn');
+    tb.textContent = `VOICE EFFECT: [ ${vmState.enabled ? 'ENABLED' : 'DISABLED'} ]`;
+    tb.classList.toggle('active', vmState.enabled);
+    document.getElementById('vmMixSlider').value = vmState.mix;
+    document.getElementById('vmMixLbl').textContent = vmState.mix + '%';
+
+    document.getElementById('voicePresetGrid').innerHTML = voicePresets.map(p => `
+      <div class="preset-card ${vmState.preset === p.key ? 'active' : ''}" onclick="selectVoicePreset('${p.key}')">
+        <div style="font-size:10.5px;">${p.name}</div>
+        <pre>${p.art}</pre>
+        <div style="font-size:9.5px;">${vmState.preset === p.key ? '*ACTIVE*' : 'SELECT'}</div>
+      </div>
+    `).join('');
+
+    const rg = document.getElementById('radialSlotsGrid');
+    rg.innerHTML = radialSlots.map(r => `
+      <div class="radial-slot-row">
+        <span>SLOT ${r.Slot}: ${esc(r.Label)}</span>
+        <button class="btn" style="padding:1px 4px;font-size:10px;" onclick="cycleRadialSlot(${r.Slot})">CHANGE</button>
+      </div>
+    `).join('');
+  }
+  function selectVoicePreset(key) {
+    vmState.preset = key;
+    vmState.enabled = true;
+    post('setVoiceState', vmState);
+    renderVoiceMod();
+  }
+  function toggleVoiceEnabled() {
+    vmState.enabled = !vmState.enabled;
+    post('setVoiceState', vmState);
+    renderVoiceMod();
+  }
+  function updateVoiceMix(v) {
+    vmState.mix = parseInt(v, 10);
+    document.getElementById('vmMixLbl').textContent = v + '%';
+    post('setVoiceState', vmState);
+  }
+  function cycleRadialSlot(slotNum) {
+    const options = [
+      ...voicePresets.map(p => ({ kind: 'VOICE', target: p.key, label: p.key.toUpperCase() })),
+      ...spItems.map(s => ({ kind: 'SOUND', target: s.Id, label: s.Name.replace(/\.[^.]+$/, '').toUpperCase() }))
+    ];
+    if (options.length === 0) return;
+    const cur = radialSlots.find(r => r.Slot === slotNum);
+    const idx = options.findIndex(o => o.kind === cur?.Kind && o.target === cur?.Target);
+    const next = options[(idx + 1) % options.length];
+    post('setRadialSlot', { slot: slotNum, kind: next.kind, target: next.target, label: next.label });
+  }
+
+  // Settings
+  function switchSetCat(cat, el) {
+    document.querySelectorAll('#setCatList .cat-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    ['audio', 'appearance', 'hotkeys'].forEach(c => {
+      document.getElementById('set-' + c).style.display = c === cat ? 'flex' : 'none';
+    });
+    document.getElementById('setPanelTitle').textContent = `[ SETTINGS: ${cat.toUpperCase()} ]`;
+  }
+  function saveSettings() {
+    post('saveSettings', {
+      localDeviceId: parseInt(document.getElementById('selLocalOut').value, 10),
+      micOutputDeviceId: parseInt(document.getElementById('selMicOut').value, 10),
+      micInputDeviceId: parseInt(document.getElementById('selMicIn').value, 10),
+      noiseReduction: document.getElementById('chkNoise').checked,
+      micGainDb: parseFloat(document.getElementById('rngGain').value),
+      hearMyself: document.getElementById('chkHearMyself').checked
+    });
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+  function fmt(sec) {
+    if (!sec || isNaN(sec)) return '00:00';
+    return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(Math.floor(sec%60)).padStart(2,'0')}`;
+  }
+  let toastT = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.style.display = 'none', 2200);
+  }
+
+  // C# Messages
+  if (hasHost) {
+    window.chrome.webview.addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || !m.type) return;
+
+      if (m.type === 'init') {
+        const c = m.config || {};
+        applyTheme(c.Theme || 'green', false);
+        const lv = Math.round((c.LocalVolume ?? 0.75) * 100);
+        const mv = Math.round((c.MicVolume ?? 0.80) * 100);
+        document.getElementById('volLocal').value = lv; document.getElementById('lblLocal').textContent = lv + '%';
+        document.getElementById('volMic').value = mv; document.getElementById('lblMic').textContent = mv + '%';
+
+        favorites = c.Favorites || [];
+        allTracks = m.tracks || [];
+        rebuildPlaylistNames();
+        renderPlaylist();
+
+        spItems = c.Soundpad || [];
+        spFolders = c.SoundpadFolders || spFolders;
+        spOpts = { playToMic: !!c.PlayToMic, hearSelf: !!c.HearSelf, overlap: !!c.OverlapSfx };
+        renderSoundpad();
+
+        vmState = { preset: c.VoicePreset || 'robot', enabled: !!c.VoiceEnabled, mix: Math.round((c.EffectMix ?? 0.7) * 100) };
+        radialSlots = c.RadialSlots || [];
+        renderVoiceMod();
+
+        const fillSel = (id, items, val) => {
+          const s = document.getElementById(id);
+          s.innerHTML = (items || []).map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+          if (val !== undefined) s.value = val;
+        };
+        fillSel('selLocalOut', m.outputDevices, c.LocalDeviceId);
+        fillSel('selMicOut', m.outputDevices, c.MicOutputDeviceId);
+        fillSel('selMicIn', m.inputDevices, c.MicInputDeviceId);
+        document.getElementById('chkNoise').checked = !!c.NoiseReduction;
+        document.getElementById('chkHearMyself').checked = !!c.HearMyself;
+        document.getElementById('rngGain').value = c.MicGainDb ?? 0;
+        document.getElementById('lblGain').textContent = (c.MicGainDb ?? 0) + ' dB';
+      } else if (m.type === 'libraryUpdate') {
+        allTracks = m.tracks || [];
+        rebuildPlaylistNames();
+        renderPlaylist();
+      } else if (m.type === 'favoritesUpdate') {
+        favorites = m.favorites || [];
+        renderPlaylist();
+      } else if (m.type === 'soundpadUpdate') {
+        spItems = m.soundpad || [];
+        spFolders = m.folders || spFolders;
+        renderSoundpad();
+      } else if (m.type === 'radialUpdate') {
+        radialSlots = m.radialSlots || [];
+        renderVoiceMod();
+      } else if (m.type === 'voiceSync') {
+        vmState.preset = m.preset;
+        vmState.enabled = m.enabled;
+        renderVoiceMod();
+      } else if (m.type === 'state') {
+        const changed = currentTrackIdx !== m.index;
+        currentTrackIdx = m.index;
+        isPlaying = !!m.isPlaying;
+        trackDuration = m.duration || 0;
+
+        document.getElementById('metaTitle').textContent = m.title || '---';
+        document.getElementById('metaArtist').textContent = m.artist || '---';
+        document.getElementById('metaTime').textContent = `${fmt(m.currentTime)} / ${fmt(m.duration)}`;
+        document.getElementById('statusBadge').textContent = isPlaying ? 'STATUS: PLAYING [►]' : 'STATUS: PAUSED [||]';
+        document.getElementById('playPauseBtn').textContent = isPlaying ? '[ PAUSE || ]' : '[ PLAY ► ]';
+        document.getElementById('vinylDisc').classList.toggle('spinning', isPlaying);
+        document.getElementById('rpmBadge').textContent = isPlaying ? '[ ◄ PLAYING • 33 RPM ]' : '[ ◄ STOPPED • 0 RPM ]';
+
+        document.getElementById('micSwitch').classList.toggle('on', !!m.micActive);
+        document.getElementById('micLabel').textContent = `MIC PASS-THROUGH: ${m.micActive ? 'ON' : 'OFF'} (STAGE 2)`;
+
+        const pct = m.duration > 0 ? (m.currentTime / m.duration) * 100 : 0;
+        document.getElementById('progressFill').style.width = pct + '%';
+
+        document.getElementById('miniTrackText').textContent =
+          `[◄◄ RUNNING TRACK: ${m.artist} - ${m.title} (${fmt(m.currentTime)} / ${fmt(m.duration)}) ◄◄]`;
+        document.getElementById('miniRpm').textContent = isPlaying ? '[ 33 RPM ]' : '[ 0 RPM ]';
+
+        if (changed) renderPlaylist();
+      } else if (m.type === 'toast') {
+        showToast(m.message);
+      }
+    });
+    post('ready');
+  }
+</script>
+</body>
+</html>
