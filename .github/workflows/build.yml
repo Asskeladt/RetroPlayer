@@ -1,0 +1,33 @@
+name: Build RetroPlayer (.exe)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Find project and publish
+        shell: pwsh
+        run: |
+          $proj = Get-ChildItem -Recurse -Filter "RetroPlayer.csproj" | Select-Object -First 1
+          if (-not $proj) { throw "RetroPlayer.csproj not found!" }
+          Write-Host "Building: $($proj.FullName)"
+          dotnet restore $proj.FullName
+          dotnet publish $proj.FullName -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
+
+      - name: Upload RetroPlayer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetroPlayer-win-x64
+          path: publish/
