@@ -1,0 +1,31 @@
+{
+  "id": "new_year_ice",
+  "name": "NEW YEAR ICE CRT",
+  "author": "RetroPlayer v4.0",
+  "colors": {
+    "bg": "#030A12",
+    "panelBg": "#061321",
+    "accent": "#46F0FF",
+    "accentDim": "#1C6E85",
+    "text": "#DDFBFF",
+    "border": "#2FB7CC",
+    "glow": "rgba(70, 240, 255, 0.38)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "snow": true,
+  "snowColor": "#CFF8FF",
+  "garland": true,
+  "garlandColors": ["#FF4757", "#FFD32A", "#46F0FF", "#FF6B81"],
+  "layout": {
+    "columns": ["disk", "center", "playlist"],
+    "widths": ["31%", "34%", "35%"],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true
+    }
+  },
+  "customBanner": "❄  *  •  HAPPY NEW YEAR :: WINTER CRT EDITION  •  *  ❄"
+}

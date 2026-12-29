@@ -1,0 +1,36 @@
+{
+  "id": "mono_white",
+  "name": "MONO 1-BIT",
+  "author": "RetroPlayer Core",
+  "colors": {
+    "bg": "#050505",
+    "panelBg": "#0A0A0A",
+    "accent": "#F2F2F2",
+    "accentDim": "#666666",
+    "text": "#FFFFFF",
+    "border": "#AAAAAA",
+    "glow": "rgba(255, 255, 255, 0.25)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "layout": {
+    "columns": [
+      "disk",
+      "center",
+      "playlist"
+    ],
+    "widths": [
+      "31%",
+      "34%",
+      "35%"
+    ],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true,
+      "vuMeter": true
+    }
+  },
+  "customBanner": ""
+}

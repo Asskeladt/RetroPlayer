@@ -15,37 +15,37 @@ namespace RetroPlayer
     {
         public int Slot { get; set; }
         public string Label { get; set; } = "EMPTY";
-        public string Kind { get; set; } = "SOUND"; // SOUND or VOICE
+        public string Kind { get; set; } = "SOUND";
     }
 
     public partial class RadialOverlayWindow : Window
     {
         private List<RadialSlotInfo> _slots = new();
         private int _selectedIndex = -1;
-        private Color _accent = Color.FromRgb(51, 255, 51);
-        private Color _bg = Color.FromArgb(215, 5, 14, 5);
+        private Color _accent = Color.FromRgb(62, 255, 125); // #3EFF7D
+        private Color _bg = Color.FromArgb(220, 4, 11, 6);
 
         public RadialOverlayWindow()
         {
             InitializeComponent();
         }
 
-        public void SetTheme(string theme)
+        public void SetAccentHex(string hexAccent, string? hexBg = null)
         {
-            if (theme == "white")
+            try
             {
-                _accent = Color.FromRgb(245, 245, 245);
-                _bg = Color.FromArgb(220, 12, 12, 12);
+                var c = (Color)System.Windows.Media.ColorConverter.ConvertFromString(hexAccent);
+                _accent = c;
+                if (!string.IsNullOrWhiteSpace(hexBg))
+                {
+                    var b = (Color)System.Windows.Media.ColorConverter.ConvertFromString(hexBg);
+                    _bg = Color.FromArgb(220, b.R, b.G, b.B);
+                }
             }
-            else if (theme == "vice")
+            catch
             {
-                _accent = Color.FromRgb(255, 79, 216);
-                _bg = Color.FromArgb(220, 14, 6, 30);
-            }
-            else
-            {
-                _accent = Color.FromRgb(51, 255, 51);
-                _bg = Color.FromArgb(215, 5, 14, 5);
+                _accent = Color.FromRgb(62, 255, 125);
+                _bg = Color.FromArgb(220, 4, 11, 6);
             }
             Redraw();
         }
@@ -63,7 +63,6 @@ namespace RetroPlayer
             double dx = screenPoint.X - cx;
             double dy = screenPoint.Y - cy;
             double dist = Math.Sqrt(dx * dx + dy * dy);
-
             int newIdx = -1;
             if (dist >= 32)
             {
@@ -71,7 +70,6 @@ namespace RetroPlayer
                 angle = (angle + 90 + 22.5 + 360) % 360;
                 newIdx = (int)(angle / 45.0) % 8;
             }
-
             if (newIdx != _selectedIndex)
             {
                 _selectedIndex = newIdx;
@@ -87,32 +85,30 @@ namespace RetroPlayer
             double cx = 220, cy = 220;
             var accentBrush = new SolidColorBrush(_accent);
             var bgBrush = new SolidColorBrush(_bg);
-            var dimBrush = new SolidColorBrush(Color.FromArgb(140, _accent.R, _accent.G, _accent.B));
+            var dimBrush = new SolidColorBrush(Color.FromArgb(145, _accent.R, _accent.G, _accent.B));
 
-            // Outer ring
             var outer = new Ellipse
             {
-                Width = 390,
-                Height = 390,
+                Width = 396,
+                Height = 396,
                 Fill = bgBrush,
                 Stroke = accentBrush,
                 StrokeThickness = 2
             };
-            Canvas.SetLeft(outer, cx - 195);
-            Canvas.SetTop(outer, cy - 195);
+            Canvas.SetLeft(outer, cx - 198);
+            Canvas.SetTop(outer, cy - 198);
             WheelCanvas.Children.Add(outer);
 
-            // Center hub
             var inner = new Ellipse
             {
-                Width = 84,
-                Height = 84,
-                Fill = new SolidColorBrush(Color.FromArgb(240, 4, 8, 4)),
+                Width = 88,
+                Height = 88,
+                Fill = new SolidColorBrush(Color.FromArgb(245, 4, 11, 6)),
                 Stroke = accentBrush,
                 StrokeThickness = 2
             };
-            Canvas.SetLeft(inner, cx - 42);
-            Canvas.SetTop(inner, cy - 42);
+            Canvas.SetLeft(inner, cx - 44);
+            Canvas.SetTop(inner, cy - 44);
             WheelCanvas.Children.Add(inner);
 
             var centerTxt = new TextBlock
@@ -122,33 +118,30 @@ namespace RetroPlayer
                 FontFamily = new FontFamily("Consolas"),
                 FontWeight = FontWeights.Bold,
                 FontSize = 13,
-                Width = 80,
+                Width = 84,
                 TextAlignment = TextAlignment.Center
             };
-            Canvas.SetLeft(centerTxt, cx - 40);
+            Canvas.SetLeft(centerTxt, cx - 42);
             Canvas.SetTop(centerTxt, cy - 9);
             WheelCanvas.Children.Add(centerTxt);
 
-            // 8 sectors
             for (int i = 0; i < 8; i++)
             {
                 double rad = (i * 45.0 - 90.0) * Math.PI / 180.0;
-                double sx = cx + Math.Cos(rad) * 132;
-                double sy = cy + Math.Sin(rad) * 132;
-
+                double sx = cx + Math.Cos(rad) * 134;
+                double sy = cy + Math.Sin(rad) * 134;
                 bool isSel = i == _selectedIndex;
                 var info = i < _slots.Count ? _slots[i] : new RadialSlotInfo { Slot = i + 1, Label = "EMPTY", Kind = "SND" };
 
                 var box = new Border
                 {
-                    Width = 104,
-                    Height = 42,
-                    Background = isSel ? accentBrush : new SolidColorBrush(Color.FromArgb(190, 0, 0, 0)),
+                    Width = 108,
+                    Height = 44,
+                    Background = isSel ? accentBrush : new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)),
                     BorderBrush = isSel ? Brushes.White : dimBrush,
                     BorderThickness = new Thickness(isSel ? 2 : 1),
                     Padding = new Thickness(4)
                 };
-
                 var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 stack.Children.Add(new TextBlock
                 {
@@ -169,9 +162,8 @@ namespace RetroPlayer
                     TextAlignment = TextAlignment.Center
                 });
                 box.Child = stack;
-
-                Canvas.SetLeft(box, sx - 52);
-                Canvas.SetTop(box, sy - 21);
+                Canvas.SetLeft(box, sx - 54);
+                Canvas.SetTop(box, sy - 22);
                 WheelCanvas.Children.Add(box);
             }
         }

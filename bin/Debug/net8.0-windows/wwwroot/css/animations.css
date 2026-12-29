@@ -1,0 +1,100 @@
+/* CRT Power-On / Power-Off */
+#crt-shell.booting {
+  animation: crtPowerOn 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+#crt-shell.shutting-down {
+  animation: crtPowerOff 0.44s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+
+@keyframes crtPowerOn {
+  0%   { transform: scaleX(0.02) scaleY(0.006); filter: brightness(5.5); opacity: 0.5; }
+  35%  { transform: scaleX(1) scaleY(0.01); filter: brightness(3.8); opacity: 1; }
+  100% { transform: scaleX(1) scaleY(1); filter: brightness(1); opacity: 1; }
+}
+
+@keyframes crtPowerOff {
+  0%   { transform: scaleX(1) scaleY(1); filter: brightness(1); opacity: 1; }
+  55%  { transform: scaleX(1) scaleY(0.008); filter: brightness(4.5); opacity: 1; }
+  86%  { transform: scaleX(0.015) scaleY(0.008); filter: brightness(6); opacity: 0.9; }
+  100% { transform: scaleX(0) scaleY(0); filter: brightness(0); opacity: 0; }
+}
+
+/* Морфинг при переключении вкладок F1/F3/F5/F7/F9 */
+.view-panel.morph-in {
+  animation: iosMorphIn 0.32s cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
+}
+
+@keyframes iosMorphIn {
+  0% {
+    opacity: 0;
+    transform: translate(var(--morph-dx, 0px), var(--morph-dy, -36px)) scale(0.24);
+    filter: brightness(1.7);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* Смена трека: старый диск уезжает влево, новый выезжает справа */
+.disk-slide-track.slide-out-left {
+  animation: discSlideOutLeft 0.24s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+.disk-slide-track.slide-in-right {
+  animation: discSlideInRight 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes discSlideOutLeft {
+  0%   { transform: translateX(0) scale(1); opacity: 1; }
+  100% { transform: translateX(-140px) scale(0.86); opacity: 0; }
+}
+
+@keyframes discSlideInRight {
+  0%   { transform: translateX(140px) scale(0.86); opacity: 0; }
+  100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+/* Быстрая заливка строки плейлиста слева направо (< 0.5 сек) */
+@keyframes playlistSweep {
+  0%   { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+/* Анимация сна кота Zzz */
+.cat-zzz.sleeping {
+  animation: catZzzFloat 1.8s ease-in-out infinite;
+}
+
+@keyframes catZzzFloat {
+  0%   { transform: translate(0, 4px) scale(0.85); opacity: 0.3; }
+  50%  { transform: translate(5px, -5px) scale(1.08); opacity: 1; }
+  100% { transform: translate(9px, -11px) scale(0.92); opacity: 0.25; }
+}
+
+/* Бегущая строка в мини-плеере (если название не помещается) */
+.marquee-text.scrolling {
+  padding-left: 16px;
+  animation: marqueeScroll 9s linear infinite;
+}
+
+@keyframes marqueeScroll {
+  0%   { transform: translateX(0); }
+  15%  { transform: translateX(0); }
+  85%  { transform: translateX(var(--marquee-shift, -120px)); }
+  100% { transform: translateX(var(--marquee-shift, -120px)); }
+}
+
+/* Мягкое мерцание новогодней гирлянды */
+.garland-bulb {
+  animation: garlandTwinkle 1.6s ease-in-out infinite alternate;
+}
+.garland-bulb:nth-child(4n + 1) { color: var(--garland-c1); background: var(--garland-c1); animation-delay: 0s; }
+.garland-bulb:nth-child(4n + 2) { color: var(--garland-c2); background: var(--garland-c2); animation-delay: 0.4s; }
+.garland-bulb:nth-child(4n + 3) { color: var(--garland-c3); background: var(--garland-c3); animation-delay: 0.8s; }
+.garland-bulb:nth-child(4n + 4) { color: var(--garland-c4); background: var(--garland-c4); animation-delay: 1.2s; }
+
+@keyframes garlandTwinkle {
+  0%   { opacity: 0.38; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1.18); }
+}

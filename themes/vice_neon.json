@@ -1,0 +1,36 @@
+{
+  "id": "vice_neon",
+  "name": "VICE NEON",
+  "author": "RetroPlayer Core",
+  "colors": {
+    "bg": "#0D051B",
+    "panelBg": "#140829",
+    "accent": "#FF4FD8",
+    "accentDim": "#7D247A",
+    "text": "#7DF9FF",
+    "border": "#C937B8",
+    "glow": "rgba(255, 79, 216, 0.35)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "layout": {
+    "columns": [
+      "disk",
+      "center",
+      "playlist"
+    ],
+    "widths": [
+      "31%",
+      "34%",
+      "35%"
+    ],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true,
+      "vuMeter": true
+    }
+  },
+  "customBanner": ""
+}

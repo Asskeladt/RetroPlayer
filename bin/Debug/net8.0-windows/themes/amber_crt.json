@@ -1,0 +1,36 @@
+{
+  "id": "amber_crt",
+  "name": "IBM AMBER",
+  "author": "RetroPlayer Core",
+  "colors": {
+    "bg": "#0C0702",
+    "panelBg": "#140B03",
+    "accent": "#FFB000",
+    "accentDim": "#8A5B00",
+    "text": "#FFE5A3",
+    "border": "#C98500",
+    "glow": "rgba(255, 176, 0, 0.35)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "layout": {
+    "columns": [
+      "disk",
+      "center",
+      "playlist"
+    ],
+    "widths": [
+      "31%",
+      "34%",
+      "35%"
+    ],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true,
+      "vuMeter": true
+    }
+  },
+  "customBanner": ""
+}
