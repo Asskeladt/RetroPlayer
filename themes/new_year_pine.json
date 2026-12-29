@@ -1,0 +1,31 @@
+{
+  "id": "new_year_pine",
+  "name": "NEW YEAR PINE CRT",
+  "author": "RetroPlayer v4.0",
+  "colors": {
+    "bg": "#030C06",
+    "panelBg": "#06150B",
+    "accent": "#3EFF7D",
+    "accentDim": "#1C6E38",
+    "text": "#E0FFE9",
+    "border": "#28B45B",
+    "glow": "rgba(62, 255, 125, 0.38)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "snow": true,
+  "snowColor": "#E8FFF0",
+  "garland": true,
+  "garlandColors": ["#FF3B30", "#FFCC00", "#3EFF7D", "#FFFFFF"],
+  "layout": {
+    "columns": ["disk", "center", "playlist"],
+    "widths": ["31%", "34%", "35%"],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true
+    }
+  },
+  "customBanner": "★  *  ❄  HAPPY NEW YEAR :: PINE TREE CRT  ❄  *  ★"
+}

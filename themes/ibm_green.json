@@ -1,0 +1,36 @@
+{
+  "id": "ibm_green",
+  "name": "IBM GREEN",
+  "author": "RetroPlayer Core",
+  "colors": {
+    "bg": "#040B06",
+    "panelBg": "#061109",
+    "accent": "#3EFF7D",
+    "accentDim": "#1D7A3E",
+    "text": "#C8FFD9",
+    "border": "#26A854",
+    "glow": "rgba(62, 255, 125, 0.35)"
+  },
+  "font": "'Consolas', 'Courier New', monospace",
+  "crtScanlines": true,
+  "layout": {
+    "columns": [
+      "disk",
+      "center",
+      "playlist"
+    ],
+    "widths": [
+      "31%",
+      "34%",
+      "35%"
+    ],
+    "visible": {
+      "disk": true,
+      "mascot": true,
+      "lyrics": true,
+      "playlist": true,
+      "vuMeter": true
+    }
+  },
+  "customBanner": ""
+}
